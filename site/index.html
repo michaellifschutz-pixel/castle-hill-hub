@@ -468,11 +468,6 @@ const FAC_GROUPS = [
   {k:"Provider ID (Used On AAS-45)",re:/provider id/},{k:"NPI",re:/\bnpi\b/},{k:"Medicare Provider #",re:/medicare/},
   {k:"NJ Medicaid Provider #",re:/medicaid/},{k:"Tax ID (EIN)",re:/\bein\b|tax id/},
   {k:"Last Survey",re:/last survey/,hint:"Date as YYYY-MM-DD. QAPI's Survey Binder uses it."}]],
- ["State & Reporting",[
-  {k:"NJDOH Reportable Events Hotline",def:"1-800-792-9770, Select #1",re:/hotline/},
-  {k:"NJDOH Reportables Fax",def:"609-633-9060 or 609-943-4977",re:/doh.*fax|reportables fax/},
-  {k:"NJDOH Reportables Email",def:"LTC-Reportables@doh.nj.gov",re:/reportables email/},
-  {k:"Ombudsman (OOIE)",re:/ombudsman|ooie/},{k:"Police (Non-Emergency)",re:/police/},{k:"Fire Department (Non-Emergency)",re:/fire dep/}]],
  ["Utilities",[
   {k:"PSE&G Account #",re:/pse&?g|electric/},{k:"Water Account #",re:/water/},{k:"Phone / Internet Provider & Account #",re:/internet|phone provider/}]],
  ["Building & Safety",[
@@ -484,7 +479,7 @@ function facOthers(){const used=new Set(FAC_PRESETS.map(facFind).filter(Boolean)
 function facAll(){return[...FAC_PRESETS.map(p=>{const it=facFind(p);return{k:it?it.k:p.k,v:it?it.v:(p.def||"")}}).filter(x=>x.v),...facOthers()]}
 function facRow(label,val,attr,isDef){return `<div class="row" tabindex="0" ${attr}><div class="main"><div class="t">${esc(label)}</div><div class="m">${val?esc(val):"Not set · tap to add"}</div></div>${val?`<button class="btn" type="button" data-copy="${esc(val)}" data-stop>Copy</button>`:`<span class="pill grey">Add</span>`}</div>`}
 function vFacinfo(){const oth=facOthers();
-  return `<h2>Facility Info</h2><p class="sub">License numbers, IDs, state reporting, utilities and building vendors in one place. Tap a row to edit; Copy puts the number on your clipboard.</p>
+  return `<h2>Facility Info</h2><p class="sub">License numbers, IDs, utilities and building vendors in one place. Tap a row to edit; Copy puts the number on your clipboard.</p>
   ${FAC_GROUPS.map(([g,ps])=>`<h3>${esc(g)}</h3><div class="card">${ps.map(p=>{const it=facFind(p);return facRow(p.k,it?it.v:(p.def||""),`data-facp="${esc(p.k)}"`)}).join("")}</div>`).join("")}
   <h3>Other</h3><div class="card">${oth.map(it=>facRow(it.k,it.v,`data-fac="${S.facility.items.indexOf(it)}"`)).join("")}<div class="row" tabindex="0" id="addfac"><div class="main"><div class="t">+ Add Something Else</div></div></div></div>`}
 function facEditPreset(k){const p=FAC_PRESETS.find(x=>x.k===k);if(!p)return;const it=facFind(p);
