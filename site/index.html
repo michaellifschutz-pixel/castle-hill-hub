@@ -462,15 +462,15 @@ function vDaily(){const T=S.daily.targets;const ds=[...S.daily.days].sort((a,b)=
 const FAC_GROUPS = [
  ["Facility",[
   {k:"Facility Name",def:FAC.name},{k:"Address",def:FAC.addr},{k:"Main Phone",def:"(201) 348-0818",re:/^(main )?phone|^facility phone/},
-  {k:"Main Fax",re:/fax/,not:/doh|state/},{k:"Administrator",def:FAC.admin},{k:"Licensed Beds",re:/beds?/},{k:"Website"}]],
+  {k:"Office Fax",def:"201-348-0783",re:/office fax|main fax|^fax$/},{k:"Admissions Fax",def:"201-348-1924",re:/admission.*fax/},{k:"Nursing Fax",def:"201-809-6300",re:/nursing fax/},{k:"Administrator",def:FAC.admin},{k:"Licensed Beds",re:/beds?/},{k:"Website"}]],
  ["Licensing & IDs",[
   {k:"NJ DOH License #",def:"060910",re:/licen[cs]e/},
   {k:"CMS Certification Number (CCN) / Medicare #",def:"315344",re:/\bccn\b|cms cert|medicare/},
   {k:"NJ Medicaid Provider #",def:"4988701",re:/medicaid|\bcaid\b/},
   {k:"NPI",def:"1740937838",re:/^npi$/},
-  {k:"Tax ID (EIN) – HMOs: Aetna, Clover, UHC",def:"871-1489139",re:/^(tax id|ein)$|tax id.*hmo/},
-  {k:"NPI (Other)",def:"1457496374",re:/npi.*other|other.*npi/},
-  {k:"Tax ID (Other)",def:"223 55015",re:/tax id.*other|other.*tax id/},
+  {k:"Tax ID (EIN) – HMOs: Aetna, Clover, UHC",def:"87-1489139",re:/^(tax id|ein)$|tax id.*hmo/},
+  {k:"NPI (Other / Older – Crossed Out On Office Sheet)",def:"1457496374",re:/npi.*other|other.*npi/},
+  {k:"Tax ID (Other)",def:"22-3550515",re:/tax id.*other|other.*tax id/},
   {k:"Last Survey",re:/last survey/,hint:"Date as YYYY-MM-DD. QAPI's Survey Binder uses it."}]],
  ["Utilities",[
   {k:"PSE&G Account #",re:/pse&?g|electric/},{k:"Water Account #",re:/water/},{k:"Phone / Internet Provider & Account #",re:/internet|phone provider/}]],
