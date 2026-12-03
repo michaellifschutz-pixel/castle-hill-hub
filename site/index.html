@@ -67,6 +67,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
 .chip.on{background:var(--brand);color:light-dark(#fff,#11151b);border-color:var(--brand)}
 .empty{padding:22px 16px;color:var(--soft);text-align:center}
+.row .btn{flex:none}
 .rowdel{flex:none;border:1px solid var(--line);background:none;color:var(--red);border-radius:8px;padding:6px 10px;min-height:36px;font-size:13px;font-weight:600;cursor:pointer}
 @media(max-width:600px){.row:has(.rowdel){flex-wrap:wrap;row-gap:8px}.row:has(.rowdel) .main{flex-basis:100%}.row:has(.rowdel) .rowdel{margin-left:auto}}
 .rowdel:hover{background:var(--redbg)}.rowdel:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -135,7 +136,7 @@ table.fin{width:100%;border-collapse:collapse;background:var(--paper)}
 <script>
 {
 const FAC = {name:"Optima Care Castle Hill", addr:"615 23rd St, Union City, NJ 07087", admin:"Michael Lifschutz, Administrator", email:"mlifschutz@optimacarecastlehill.com"};
-const TABS = [["today","Today"],["todo","To-Do"],["safety","Life Safety"],["docs","Documents"],["qapi","QAPI"],["timeoff","Time Off"],["finance","Finance"],["daily","Daily"],["contacts","Contacts"],["ask","Ask"]];
+const TABS = [["today","Today"],["todo","To-Do"],["safety","Life Safety"],["docs","Documents"],["qapi","QAPI"],["timeoff","Time Off"],["finance","Finance"],["daily","Daily"],["facinfo","Facility Info"],["contacts","Contacts"],["ask","Ask"]];
 const SECTIONS = ["todos","inspections","docs","contacts","qapi","timeoff","finance","facility","daily"];
 const FREQ = {"Weekly":0.25,"Monthly":1,"Quarterly":3,"Semi-Annual":6,"Annual":12,"Every 2 Years":24,"Every 3 Years":36,"Every 4 Years":48,"Every 5 Years":60};
 const TODO_CATS = ["Life Safety","Compliance & Survey","HR / Staff","Purchases","Invoices & AP","Finance","Vendors","General"];
@@ -385,7 +386,7 @@ function meet(id){const m=S.qapi.find(x=>x.id===id);if(!m)return;const miss=(m.d
   $("#q_edit").onclick=()=>form("Edit Meeting",[{k:"title",label:"Meeting Title"},{k:"date",label:"Date",type:"date"},{k:"notes",label:"Notes",type:"textarea"}],m,o=>{Object.assign(m,o);save("qapi");render()},{del:()=>{const k=S.qapi.indexOf(m);S.qapi.splice(k,1);save("qapi");render();toast("Meeting deleted",()=>{S.qapi.splice(k,0,m);save("qapi");render()})}})}
 function binder(){const ls=(S.facility.items.find(k=>/last survey/i.test(k.k))||{}).v;const since=ls&&/^\d{4}-\d{2}-\d{2}$/.test(ls)?ls:"";
   const ms=S.qapi.filter(m=>!since||m.date>=since).sort((a,b)=>a.date.localeCompare(b.date));
-  openSheet(`<h2>Survey Binder</h2><p class="note">Every QAPI sign-in sheet${since?" since the last survey ("+fmt(since)+")":""}, oldest first. Open each to print. Set "Last Survey Date" in Contacts → Facility Numbers to narrow this.</p>
+  openSheet(`<h2>Survey Binder</h2><p class="note">Every QAPI sign-in sheet${since?" since the last survey ("+fmt(since)+")":""}, oldest first. Open each to print. Set "Last Survey" on the Facility Info tab to narrow this.</p>
   <div class="card">${ms.map(m=>`<div class="row"><div class="main"><div class="t">${esc(m.title)}</div><div class="m">${fmt(m.date)}</div></div>${m.signin?`<a class="btn" href="${blobUrl(m.signin)}" target="_blank" rel="noopener">Open</a>`:`<span class="pill red">Missing</span>`}</div>`).join("")||`<div class="empty">No meetings.</div>`}</div>
   <div class="acts"><button class="btn" id="b_x">Close</button></div>`);$("#b_x").onclick=closeSheet}
 
@@ -457,12 +458,45 @@ function vDaily(){const T=S.daily.targets;const ds=[...S.daily.days].sort((a,b)=
   <h3>By Day</h3><div class="scroll card"><table class="fin"><thead><tr><th>Day</th><th>Census</th><th>Nursing Cost</th><th>Nursing PPD</th><th>Agency Cost</th><th>Agency PPD</th></tr></thead><tbody>${drows||`<tr><td colspan="6" class="empty">No days yet. Tap Add Day and type today's census and costs.</td></tr>`}</tbody></table></div>
   <p class="note">Tap a day to edit it. Weekly PPD is total cost ÷ total patient days. Staff names never appear here.</p>`}
 
+/* ---------- Facility Info ---------- */
+const FAC_GROUPS = [
+ ["Facility",[
+  {k:"Facility Name",def:FAC.name},{k:"Address",def:FAC.addr},{k:"Main Phone",def:"(201) 348-0818",re:/^(main )?phone|^facility phone/},
+  {k:"Main Fax",re:/fax/,not:/doh|state/},{k:"Administrator",def:FAC.admin},{k:"Licensed Beds",re:/beds?/},{k:"Website"}]],
+ ["Licensing & IDs",[
+  {k:"NJ DOH License #",def:"060910",re:/licen[cs]e/},{k:"CMS Certification Number (CCN)",re:/\bccn\b|cms cert/},
+  {k:"Provider ID (Used On AAS-45)",re:/provider id/},{k:"NPI",re:/\bnpi\b/},{k:"Medicare Provider #",re:/medicare/},
+  {k:"NJ Medicaid Provider #",re:/medicaid/},{k:"Tax ID (EIN)",re:/\bein\b|tax id/},
+  {k:"Last Survey",re:/last survey/,hint:"Date as YYYY-MM-DD. QAPI's Survey Binder uses it."}]],
+ ["State & Reporting",[
+  {k:"NJDOH Reportable Events Hotline",def:"1-800-792-9770, Select #1",re:/hotline/},
+  {k:"NJDOH Reportables Fax",def:"609-633-9060 or 609-943-4977",re:/doh.*fax|reportables fax/},
+  {k:"NJDOH Reportables Email",def:"LTC-Reportables@doh.nj.gov",re:/reportables email/},
+  {k:"Ombudsman (OOIE)",re:/ombudsman|ooie/},{k:"Police (Non-Emergency)",re:/police/},{k:"Fire Department (Non-Emergency)",re:/fire dep/}]],
+ ["Utilities",[
+  {k:"PSE&G Account #",re:/pse&?g|electric/},{k:"Water Account #",re:/water/},{k:"Phone / Internet Provider & Account #",re:/internet|phone provider/}]],
+ ["Building & Safety",[
+  {k:"Elevator Company & Contract #",re:/elevator/},{k:"Generator Vendor",re:/generator/},
+  {k:"Fire Alarm Monitoring Company & Account #",re:/alarm|monitoring/},{k:"Sprinkler Vendor",re:/sprinkler/}]]];
+const FAC_PRESETS = FAC_GROUPS.flatMap(g=>g[1]);
+function facFind(p){const L=p.k.toLowerCase();return S.facility.items.find(it=>{const l=(it.k||"").toLowerCase();return l===L||(p.re&&p.re.test(l)&&!(p.not&&p.not.test(l)))})}
+function facOthers(){const used=new Set(FAC_PRESETS.map(facFind).filter(Boolean));return S.facility.items.filter(it=>!used.has(it))}
+function facAll(){return[...FAC_PRESETS.map(p=>{const it=facFind(p);return{k:it?it.k:p.k,v:it?it.v:(p.def||"")}}).filter(x=>x.v),...facOthers()]}
+function facRow(label,val,attr,isDef){return `<div class="row" tabindex="0" ${attr}><div class="main"><div class="t">${esc(label)}</div><div class="m">${val?esc(val):"Not set · tap to add"}</div></div>${val?`<button class="btn" type="button" data-copy="${esc(val)}" data-stop>Copy</button>`:`<span class="pill grey">Add</span>`}</div>`}
+function vFacinfo(){const oth=facOthers();
+  return `<h2>Facility Info</h2><p class="sub">License numbers, IDs, state reporting, utilities and building vendors in one place. Tap a row to edit; Copy puts the number on your clipboard.</p>
+  ${FAC_GROUPS.map(([g,ps])=>`<h3>${esc(g)}</h3><div class="card">${ps.map(p=>{const it=facFind(p);return facRow(p.k,it?it.v:(p.def||""),`data-facp="${esc(p.k)}"`)}).join("")}</div>`).join("")}
+  <h3>Other</h3><div class="card">${oth.map(it=>facRow(it.k,it.v,`data-fac="${S.facility.items.indexOf(it)}"`)).join("")}<div class="row" tabindex="0" id="addfac"><div class="main"><div class="t">+ Add Something Else</div></div></div></div>`}
+function facEditPreset(k){const p=FAC_PRESETS.find(x=>x.k===k);if(!p)return;const it=facFind(p);
+  form(p.k,[{k:"v",label:"Value"}],{v:it?it.v:(p.def||"")},o=>{if(it){if(o.v)it.v=o.v;else S.facility.items.splice(S.facility.items.indexOf(it),1)}else if(o.v)S.facility.items.push({k:p.k,v:o.v});save("facility");render()},
+   {intro:esc(p.hint||"")+(it?"":(p.def?" Filled in from Hub records — check it, then Save.":"")),del:it?()=>{const n=S.facility.items.indexOf(it);S.facility.items.splice(n,1);save("facility");render();toast("Cleared",()=>{S.facility.items.splice(n,0,it);save("facility");render()})}:null})}
+
 /* ---------- Contacts ---------- */
 function vContacts(){const cs=[...S.contacts].sort((a,b)=>(a.role||"").localeCompare(b.role||""));
   return `<h2>Contacts</h2><p class="sub">Staff, vendors and agencies. Tap to call or email.</p>
   <div class="bar"><button class="btn pri" id="addcon">+ Add Contact</button></div>
   <div class="card">${cs.map(c=>`<div class="row" tabindex="0" data-con="${c.id}"><div class="main"><div class="t">${esc(c.name)}</div><div class="m">${esc(c.role||"")}${c.company?" · "+esc(c.company):""}</div></div>${c.phone?`<a class="btn" href="tel:${esc(c.phone)}" data-stop>Call</a>`:""}</div>`).join("")||`<div class="empty">No contacts yet.</div>`}</div>
-  <h3>Facility Numbers</h3><div class="card">${S.facility.items.map((k,n)=>`<div class="row" tabindex="0" data-fac="${n}"><div class="main"><div class="t">${esc(k.k)}</div><div class="m">${esc(k.v)}</div></div></div>`).join("")}<div class="row" tabindex="0" id="addfac"><div class="main"><div class="t">+ Add A Number</div></div></div></div>`}
+  <p class="note">License numbers, IDs and account numbers are on the <a href="#facinfo">Facility Info</a> tab.</p>`}
 function conFields(){return[{k:"name",label:"Name"},{k:"role",label:"Role"},{k:"company",label:"Company"},{k:"dept",label:"Department (For Staff)",type:"select",opts:["",...DEPTS]},{k:"email",label:"Email",type:"email"},{k:"phone",label:"Phone",type:"tel"},{k:"notes",label:"Notes",type:"textarea"}]}
 function con(id){const c=S.contacts.find(x=>x.id===id);if(!c)return;
   openSheet(`<h2>${esc(c.name)}</h2><p class="note">${esc(c.role||"")}${c.company?" · "+esc(c.company):""}</p><dl class="kv">${c.email?`<dt>Email</dt><dd>${esc(c.email)}</dd>`:""}${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></dd>`:""}</dl>${c.notes?`<p class="note" style="white-space:pre-wrap">${esc(c.notes)}</p>`:""}
@@ -479,6 +513,7 @@ function vSearch(q){const words=q.toLowerCase().split(/\W+/).filter(w=>w.length>
   S.docs.forEach(x=>{const s=hit(x.title,x.folder,x.notes,x.file&&x.file.name);if(s)R.push({s,t:x.title,k:"Documents",a:`data-doc="${x.id}"`})});
   S.todos.forEach(t=>{const s=hit(t.title,t.cat,t.notes);if(s)R.push({s,t:t.title,k:"To-Do"+(t.done?" (Done)":""),a:`data-todo="${t.id}"`})});
   S.contacts.forEach(c=>{const s=hit(c.name,c.role,c.company,c.notes);if(s)R.push({s,t:c.name,k:"Contacts",a:`data-con="${c.id}"`})});
+  facAll().forEach(f=>{const s=hit(f.k,f.v);if(s)R.push({s,t:f.k+": "+f.v,k:"Facility Info",a:`data-go="facinfo"`})});
   S.qapi.forEach(m=>{const s=hit(m.title,m.notes,(m.depts||[]).map(d=>d.name+" "+(d.report||"")).join(" "));if(s)R.push({s,t:m.title,k:"QAPI",a:`data-meet="${m.id}"`})});
   S.timeoff.forEach(r=>{const s=hit(r.name,r.dept,r.type);if(s)R.push({s,t:r.name+" · "+fmt(r.start),k:"Time Off",a:`data-tor="${r.id}"`})});
   R.sort((a,b)=>b.s-a.s);
@@ -493,7 +528,7 @@ function snapshot(){return JSON.stringify({today:todayISO(),facility:FAC,
   contacts:S.contacts.map(c=>({name:c.name,role:c.role,company:c.company,email:c.email,phone:c.phone})),
   qapi:S.qapi.map(m=>({title:m.title,date:m.date,signin:!!m.signin,reported:(m.depts||[]).filter(d=>d.done).map(d=>d.name),missing:(m.depts||[]).filter(d=>!d.done).map(d=>d.name)})),
   timeoff:S.timeoff.map(r=>({name:r.name,dept:r.dept,start:r.start,end:r.end,status:r.status,type:r.type})),
-  finance:S.finance,dailyTracker:{targets:S.daily.targets,days:[...S.daily.days].sort((a,b)=>a.date.localeCompare(b.date)).slice(-60)},facilityNumbers:S.facility.items})}
+  finance:S.finance,dailyTracker:{targets:S.daily.targets,days:[...S.daily.days].sort((a,b)=>a.date.localeCompare(b.date)).slice(-60)},facilityInfo:facAll()})}
 function vAsk(){return `<h2>Ask</h2><p class="sub">Ask in plain words about anything in the Hub. Answers come only from what's stored here.</p>
   ${sample?`<form id="askf" class="quick"><input id="askq" placeholder="e.g. What's overdue before the fire inspection?" aria-label="Question"><button class="btn pri">Ask</button></form>
   <div class="bar">${["Top 5 months by total revenue","EBITDAR vs the $300K target by month","Census trend this year","What's overdue right now?","Which QAPI reports are still missing?","Who is off next week?"].map(s=>`<button class="chip" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>
@@ -509,7 +544,7 @@ let searchQ="";
 function route(){const h=location.hash.replace("#","");return TABS.some(t=>t[0]===h)?h:"today"}
 function render(){const r=searchQ?"":route();
   $("#nav").innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===r?"on":""}">${l}</a>`).join("");
-  const V={today:vToday,todo:vTodo,safety:vSafety,docs:vDocs,qapi:vQapi,timeoff:vTimeoff,finance:vFinance,daily:vDaily,contacts:vContacts,ask:vAsk};
+  const V={today:vToday,todo:vTodo,safety:vSafety,docs:vDocs,qapi:vQapi,timeoff:vTimeoff,finance:vFinance,daily:vDaily,facinfo:vFacinfo,contacts:vContacts,ask:vAsk};
   $("#view").innerHTML=searchQ?vSearch(searchQ):(!loaded&&db?`<div class="empty">Loading your Hub…</div>`:V[r]());
   wire()}
 function wire(){const v=$("#view");{const a=v.querySelector("#ans");if(a&&lastAnswer&&typeof lastAnswer==="object")window.hubRenderAnswer(a,lastAnswer)}
@@ -526,7 +561,9 @@ function wire(){const v=$("#view");{const a=v.querySelector("#ans");if(a&&lastAn
   v.querySelectorAll("[data-meet]").forEach(e=>e.onclick=()=>meet(e.dataset.meet));
   v.querySelectorAll("[data-tor]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();tor(e.dataset.tor)});
   v.querySelectorAll("[data-con]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("[data-stop]"))return;con(e.dataset.con)});
-  v.querySelectorAll("[data-fac]").forEach(e=>e.onclick=()=>{const it=S.facility.items[+e.dataset.fac];form("Edit Number",[{k:"k",label:"Label"},{k:"v",label:"Value"}],it,o=>{Object.assign(it,o);save("facility");render()},{del:()=>{S.facility.items.splice(+e.dataset.fac,1);save("facility");render()}})});
+  v.querySelectorAll("[data-facp]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("[data-copy]"))return;facEditPreset(e.dataset.facp)});
+  v.querySelectorAll("[data-copy]").forEach(e=>e.onclick=async ev=>{ev.stopPropagation();try{await navigator.clipboard.writeText(e.dataset.copy);toast("Copied")}catch(x){toast("Copy isn't allowed here — select the text instead")}});
+  v.querySelectorAll("[data-fac]").forEach(e=>e.onclick=ev=>{if(ev.target.closest("[data-copy]"))return;const it=S.facility.items[+e.dataset.fac];form("Edit",[{k:"k",label:"Label"},{k:"v",label:"Value"}],it,o=>{Object.assign(it,o);save("facility");render()},{del:()=>{S.facility.items.splice(+e.dataset.fac,1);save("facility");render()}})});
   v.querySelectorAll("[data-fin]").forEach(e=>e.onclick=()=>{const m=S.finance.months.find(x=>x.month===e.dataset.fin);form("Edit Month",finFields(),m,o=>{Object.assign(m,o);save("finance");render()},{del:()=>{S.finance.months=S.finance.months.filter(x=>x!==m);save("finance");render()}})});
   v.querySelectorAll("[data-ask]").forEach(e=>e.onclick=()=>ask(e.dataset.ask));
   const on=(id,fn)=>{const el=v.querySelector("#"+id);if(el)el.onclick=fn};
@@ -544,7 +581,7 @@ function wire(){const v=$("#view");{const a=v.querySelector("#ans");if(a&&lastAn
   on("addday",()=>{const last=[...S.daily.days].sort((a,b)=>b.date.localeCompare(a.date))[0];form("Add Day",dayFields(),{date:todayISO(),census:last?last.census:""},o=>{if(!o.date)return;S.daily.days=S.daily.days.filter(x=>x.date!==o.date);S.daily.days.push(o);save("daily");render()})});
   on("settgd",()=>form("Daily Targets",[{k:"nursing",label:"Nursing Cost Per Patient Day ($)",type:"number"},{k:"agency",label:"Agency Cost Per Patient Day ($)",type:"number"},{k:"census",label:"Census Target",type:"number"}],S.daily.targets,o=>{Object.assign(S.daily.targets,o);save("daily");render()}));
   on("addcon",()=>form("Add Contact",conFields(),{},o=>{S.contacts.push({id:uid(),...o});save("contacts");render()}));
-  on("addfac",()=>form("Add A Number",[{k:"k",label:"Label",def:""},{k:"v",label:"Value"}],{},o=>{S.facility.items.push(o);save("facility");render()}));
+  on("addfac",()=>form("Add To Facility Info",[{k:"k",label:"Label",def:""},{k:"v",label:"Value"}],{},o=>{S.facility.items.push(o);save("facility");render()}));
   on("toask",e=>{const q=searchQ;searchQ="";$("#q").value="";location.hash="ask";setTimeout(()=>ask(q),50)})}
 window.addEventListener("hashchange",()=>{searchQ="";$("#q").value="";render();window.scrollTo(0,0)});
 $("#sform").onsubmit=e=>{e.preventDefault();searchQ=$("#q").value.trim();render()};
@@ -555,6 +592,7 @@ $("#fab").onclick=()=>{const r=route();
   if(r==="daily")return $("#addday").click();
   if(r==="timeoff")return $("#addtor")&&$("#addtor").click();
   if(r==="contacts")return $("#addcon").click();
+  if(r==="facinfo")return $("#addfac").click();
   form("Add To-Do",todoFields(),{cat:"General"},o=>{const f=o._file;delete o._file;S.todos.push({id:uid(),...o,files:f?[f]:[],created:todayISO()});save("todos");render();toast("Added")})};
 
 render();
